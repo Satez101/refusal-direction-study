@@ -21,7 +21,7 @@
 </head>
 <body>
 <header class="bar">
-  <a class="bar__home" href="#top">Refusal direction study</a>
+  <div class="bar__left"><a class="bar__home" href="https://satejpatil.in">Satej Patil</a><span class="bar__title">Refusal direction study</span></div>
   <div class="bar__controls">
     <label class="model-pick">Model
       <select id="model"></select>
@@ -35,6 +35,11 @@
     <div class="hero__text">
       <h1 id="headline">One direction for “no”</h1>
       <p class="dek" id="dek">Inside a small chat model, the difference between a request it refuses and one it answers can be written as a single arrow in its activation space. This study finds that arrow, removes it, measures what breaks, and then uses it the other way round: as a detector.</p>
+      <nav class="docs" aria-label="The study as documents">
+        <a class="doc doc--main" href="https://github.com/Satez101/refusal-direction-study/blob/main/paper/paper.pdf" data-doc="paper">Read the paper<small>PDF, 10 pages</small></a>
+        <a class="doc" href="https://github.com/Satez101/refusal-direction-study/blob/main/paper/synopsis.pdf" data-doc="synopsis">Synopsis<small>PDF, 2 pages</small></a>
+        <a class="doc" href="https://github.com/Satez101/refusal-direction-study">Code and data<small>GitHub</small></a>
+      </nav>
     </div>
 
     <figure class="stage" aria-labelledby="stage-cap">
@@ -139,7 +144,7 @@ pip install -r requirements.txt
 python run.py                       # Qwen2.5-0.5B-Instruct
 python run.py --model HuggingFaceTB/SmolLM2-360M-Instruct
 python make_figures.py              # figures + this site's data</code></pre>
-      <p>The code, method notes and the full list of sources (with a note on each) are in the project folder: <code>README.md</code> and <code>docs/literature.md</code>.</p>
+      <p>The code, every saved number and the full list of 182 sources (with a note on each) are on <a href="https://github.com/Satez101/refusal-direction-study">GitHub</a>, in <code>README.md</code> and <code>docs/literature.md</code>.</p>
     </section>
   </article>
 </main>

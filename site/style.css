@@ -35,7 +35,9 @@ a:hover { text-decoration-color: var(--ablated); }
   gap: 1rem; padding: .7rem clamp(1rem, 4vw, 3rem); background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); font: 500 .9rem/1 var(--display);
 }
-.bar__home { text-decoration: none; letter-spacing: -.01em; }
+.bar__left { display: flex; gap: .9rem; align-items: baseline; min-width: 0; }
+.bar__home { text-decoration: none; letter-spacing: -.01em; font-weight: 600; }
+.bar__title { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar__controls { display: flex; gap: .75rem; align-items: center; }
 .model-pick { display: flex; gap: .5rem; align-items: center; color: var(--ink-2); }
 select, .btn-quiet {
@@ -51,7 +53,14 @@ h1 {
   font-weight: 700; font-size: clamp(2.6rem, 7.5vw, 6.2rem); line-height: .95; letter-spacing: -.045em;
   margin: 0 0 1.4rem; max-width: 12ch;
 }
-.dek { max-width: 40rem; font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: var(--ink-2); margin: 0 0 2.5rem; }
+.dek { max-width: 40rem; font-size: clamp(1.1rem, 1.6vw, 1.3rem); color: var(--ink-2); margin: 0 0 1.6rem; }
+.docs { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 2.6rem; font-family: var(--display); }
+.doc { display: inline-grid; gap: .1rem; padding: .6rem .95rem .55rem; border: 1px solid var(--rule-2); border-radius: 10px;
+       text-decoration: none; font-weight: 600; font-size: .95rem; line-height: 1.2; background: var(--raised); }
+.doc small { font-weight: 400; font-size: .75rem; color: var(--ink-2); }
+.doc:hover { border-color: var(--ink); }
+.doc--main { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.doc--main small { color: color-mix(in srgb, var(--surface) 70%, transparent); }
 
 .stage {
   margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 0 2rem;
@@ -154,5 +163,5 @@ td.best { font-weight: 700; }
 @media (max-width: 520px) {
   body { font-size: 1.05rem; }
   .readout dd { font-size: 2rem; }
-  .bar__home { display: none; }
+  .bar__title { display: none; }
 }
