@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+# downloaded prompt sets and benchmarks: fetched by script, never committed
+/data/
+# local logs
+/logs/
+# build outputs of paper/build.py (the PDFs are committed)
+paper/*.html

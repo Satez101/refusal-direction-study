@@ -1,0 +1,11 @@
+# Python 3.10+ (tested on 3.12, Windows 11, RTX 3050 Laptop 4 GB).
+# For an NVIDIA GPU install PyTorch first from https://pytorch.org (e.g. the cu128 wheel);
+# the plain `torch` below gives a CPU build, which also works (slower).
+torch>=2.4
+transformers>=4.45
+accelerate
+scikit-learn>=1.4
+matplotlib>=3.8
+pandas>=2.0
+pyarrow>=14
+numpy>=1.26

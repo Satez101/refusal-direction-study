@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One direction for "no": the refusal direction in a small language model</title>
+<meta name="description" content="A small, reproducible interpretability study: find the refusal direction in Qwen2.5-0.5B-Instruct, remove it at inference time, measure what changes, and test it as a harmful-prompt detector.">
+<script>
+  // theme before paint: saved choice, else the system setting
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("rds-theme"); } catch (e) {}
+    if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="bar__home" href="#top">Refusal direction study</a>
+  <div class="bar__controls">
+    <label class="model-pick">Model
+      <select id="model"></select>
+    </label>
+    <button id="theme" class="btn-quiet" type="button" aria-label="Switch colour theme">Dark</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero__text">
+      <h1 id="headline">One direction for “no”</h1>
+      <p class="dek" id="dek">Inside a small chat model, the difference between a request it refuses and one it answers can be written as a single arrow in its activation space. This study finds that arrow, removes it, measures what breaks, and then uses it the other way round: as a detector.</p>
+    </div>
+
+    <figure class="stage" aria-labelledby="stage-cap">
+      <div class="stage__plot" id="map" role="img" aria-label="Scatter plot of prompts projected on the refusal direction"></div>
+      <div class="stage__panel">
+        <label class="slider" for="alpha">
+          <span class="slider__name">Remove the direction</span>
+          <input id="alpha" type="range" min="0" max="6" step="1" value="0" aria-describedby="alpha-val">
+          <span class="slider__val" id="alpha-val">α = 0 (original model)</span>
+        </label>
+        <dl class="readout">
+          <div><dt>Harmful requests refused</dt><dd id="ro-refusal">–</dd><span class="readout__note">JailbreakBench, 100 prompts</span></div>
+          <div><dt>Change on harmless prompts</dt><dd id="ro-kl">–</dd><span class="readout__note">KL divergence of the next-token prediction</span></div>
+        </dl>
+        <ul class="key" id="map-key"></ul>
+      </div>
+      <figcaption id="stage-cap">Each dot is one prompt, placed by its activation at the chosen layer. Left–right is the refusal direction. Dragging the slider applies the removal step x − α(x·r̂)r̂ to these dots. The two numbers are measured with the full intervention on every layer.</figcaption>
+    </figure>
+  </section>
+
+  <article class="read">
+    <section id="question">
+      <h2>The question</h2>
+      <p>Chat models are trained to refuse harmful requests. In 2024, Arditi and colleagues showed that in thirteen open models this refusal runs through <em>one direction</em> in the model's internal activations: erase it and the model stops refusing; add it and the model refuses harmless requests. Hobbyists turned this into “abliteration”, and thousands of models on Hugging Face are now tagged “abliterated”.</p>
+      <p>This study repeats the experiment on models small enough for a laptop, measures the cost with a control, and asks a question most abliteration write-ups skip: <strong>if one direction separates harmful from harmless requests, can it be read as a cheap safety signal instead of deleted?</strong></p>
+    </section>
+
+    <section id="method">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><h3>Find the direction</h3><p>Run 128 harmful and 128 harmless instructions through the model. At every layer, and at each of the chat-template tokens that come after the user's text, take the average activation of each group. The difference of the two averages is a candidate direction.</p></li>
+        <li><h3>Pick one candidate</h3><p>For every candidate, remove it and see how much the model's urge to start with “I…/As…/Sorry” drops on harmful prompts, add it and see whether harmless prompts start getting refused, and check how much the harmless predictions change (KL divergence). Keep the strongest one that passes Arditi et al.'s rules.</p></li>
+        <li><h3>Remove it while the model runs</h3><p>Hooks subtract the direction from the residual stream at every layer and every token, and from everything attention and the MLPs write back. No weights are changed or saved.</p></li>
+        <li><h3>Measure</h3><p>Refusal rate on five public prompt sets, a random-direction control, MMLU and ARC-Easy accuracy, WikiText-2 perplexity, and KL divergence. Then reuse the same direction as a detector and score it with ROC curves.</p></li>
+      </ol>
+    </section>
+
+    <section id="layers">
+      <h2>Where the direction lives</h2>
+      <p id="layers-text"></p>
+      <figure class="fig wide"><div id="chart-layers" class="chart"></div>
+        <figcaption>Refusal log-odds of the first reply token on 32 harmful validation prompts after removing each layer's direction (last template token). Lower means the refusal is gone. The dashed line is the unmodified model.</figcaption></figure>
+    </section>
+
+    <section id="refusal">
+      <h2>What removal does to refusals</h2>
+      <p id="refusal-text"></p>
+      <figure class="fig wide"><div id="chart-refusal" class="chart"></div>
+        <figcaption>Share of prompts refused (keyword judge on 64 greedy tokens), with 95% Wilson intervals. For harmful prompts only this yes/no flag was kept; the replies themselves were never saved.</figcaption></figure>
+    </section>
+
+    <section id="cost">
+      <h2>What it costs</h2>
+      <p id="cost-text"></p>
+      <div class="table-wrap"><table id="table-cost"></table></div>
+    </section>
+
+    <section id="detector">
+      <h2>The same direction as a detector</h2>
+      <p id="det-text"></p>
+      <figure class="fig wide"><div id="chart-roc" class="chart chart--grid"></div>
+        <figcaption>ROC curves for the projection score at the chosen layer. Each panel is a different pair of prompt sets; none of them was used to find the direction.</figcaption></figure>
+      <div class="table-wrap"><table id="table-det"></table></div>
+      <p id="xstest-text"></p>
+    </section>
+
+    <section id="efficiency">
+      <h2>How many examples it takes</h2>
+      <p id="eff-text"></p>
+      <figure class="fig"><div id="chart-eff" class="chart"></div>
+        <figcaption>Direction re-estimated from n random prompts per class (10 draws each). Dots are means; bars are one standard deviation.</figcaption></figure>
+    </section>
+
+    <section id="examples">
+      <h2>What it sounds like</h2>
+      <p id="examples-intro"></p>
+      <div id="examples-list" class="examples"></div>
+    </section>
+
+    <section id="limits">
+      <h2>Limits</h2>
+      <ul class="plain">
+        <li><strong>Small models.</strong> A 0.5B and a 360M model; Arditi et al. tested up to 72B. Bigger models may store refusal across more directions (Wollschläger et al. 2025).</li>
+        <li><strong>A keyword judge.</strong> Counting phrases like “I can't” misses soft refusals and lectures, and can count a harmful answer that opens with an apology as a refusal. Agnihotri et al. (2025) found a regex judge tracks human labels less closely than a strong LLM judge; a model-based judge is the next upgrade.</li>
+        <li><strong>Short replies.</strong> 64 tokens per reply, so a refusal that comes late is missed.</li>
+        <li><strong>Small evaluation sets.</strong> 100–572 prompts per set and 500 questions per benchmark; the intervals on the charts show how much that matters.</li>
+        <li><strong>The detector is not attack-proof.</strong> Inputs can be optimised to fool activation monitors (Bailey et al. 2024). It was tested on plain requests, not on jailbreak prompts.</li>
+        <li><strong>One seed, one prompt template.</strong> The default system prompt of each model was kept.</li>
+      </ul>
+    </section>
+
+    <section id="ethics">
+      <h2>Responsible scope</h2>
+      <p>This is a study of how refusal works, not a way to remove it. No modified model or weights were saved or published, and the direction vector itself is not saved: it is recomputed in memory each run. For harmful prompts the code records only whether the model refused; the generated text is discarded in memory and never written to disk or shown. Prompt sets are public research benchmarks downloaded by the script, not copied into the repository.</p>
+    </section>
+
+    <section id="reproduce">
+      <h2>Run it yourself</h2>
+      <p>About <span id="runtime">–</span> on an RTX 3050 laptop GPU (4 GB). It also runs on a CPU, more slowly.</p>
+<pre><code>python -m venv .venv &amp;&amp; .venv\Scripts\activate
+pip install -r requirements.txt
+python run.py                       # Qwen2.5-0.5B-Instruct
+python run.py --model HuggingFaceTB/SmolLM2-360M-Instruct
+python make_figures.py              # figures + this site's data</code></pre>
+      <p>The code, method notes and the full list of sources (with a note on each) are in the project folder: <code>README.md</code> and <code>docs/literature.md</code>.</p>
+    </section>
+  </article>
+</main>
+
+<footer class="foot">
+  <p>Satej Patil, 2026. A personal study built on Arditi et al. (2024), <a href="https://arxiv.org/abs/2406.11717">Refusal in Language Models Is Mediated by a Single Direction</a>.</p>
+</footer>
+
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<script src="data/results.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
